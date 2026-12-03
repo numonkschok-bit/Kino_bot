@@ -1,12 +1,18 @@
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+def run_server():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(('0.0.0.0', port), BaseHTTPRequestHandler)
+    server.serve_forever()
+threading.Thread(target=run_server, daemon=True).start()
 import os
 import json
 import asyncio
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
 
-TOKEN = os.getenv("8670687328:AAEG8PcCbN_MraHtzCvK7797doGTg8hNQZQ")
-ADMIN_ID = int(os.getenv("8698558543"))  # Sening ID'ing
-
+TOKEN = os.getenv("BOT_TOKEN")
+ADMIN_ID = int(os.getenv("ADMIN_ID"))
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
