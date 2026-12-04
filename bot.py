@@ -1,3 +1,8 @@
+import os
+import threading
+from http.server import BaseHTTPRequestHandler
+def run_server():
+    port = int(os.environ.get("PORT", 10000))
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 def run_server():
@@ -5,7 +10,6 @@ def run_server():
     server = HTTPServer(('0.0.0.0', port), BaseHTTPRequestHandler)
     server.serve_forever()
 threading.Thread(target=run_server, daemon=True).start()
-import os
 import json
 import asyncio
 from aiogram import Bot, Dispatcher, types
