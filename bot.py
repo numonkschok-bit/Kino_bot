@@ -4,6 +4,7 @@ from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
+# --- RENDER UCHUN ---
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200); self.end_headers(); self.wfile.write(b"Bot tirik!")
@@ -32,13 +33,12 @@ def save():
     json.dump(USERS, open("users.json","w"))
     json.dump(KANALLAR, open("kanallar.json","w"))
 
-# --- OBUNANI TEKSHIRISH FUNKSIYASI ---
+# --- OBUNANI TEKSHIRISH ---
 async def obuna_tekshir(user_id):
     if not KANALLAR:
-        return True  # Kanal qo'shilmagan bo'lsa - tekshirmaydi
+        return True
     for kanal in KANALLAR:
         try:
-            # @ ni olib tashlaymiz
             chat_id = kanal if kanal.startswith("@") else "@"+kanal
             member = await bot.get_chat_member(chat_id, user_id)
             if member.status in ["left", "kicked", "banned"]:
@@ -54,38 +54,85 @@ def obuna_tugmalari():
     btns.append([InlineKeyboardButton(text="✅ Obuna bo'ldim, tekshir", callback_data="tekshir_obuna")])
     return InlineKeyboardMarkup(inline_keyboard=btns)
 
+def admin_panel():
+    return ReplyKeyboardMarkup(keyboard=[
+        [KeyboardButton(text="📊 Statistika"), KeyboardButton(text="🔐 Kanallar")],
+        [KeyboardButton(text="📩 Xabar yuborish")],
+        [KeyboardButton(text="⏪ Orqaga")],
+    ], resize_keyboard=True)
+
 # --- START ---
 @dp.message(Command("start"))
 async def start(m: types.Message):
     if str(m.from_user.id) not in USERS:
         USERS.append(str(m.from_user.id)); save()
-    
-    # ADMIN BO'LSA - PANELGA O'TADI
     if m.from_user.id == ADMIN_ID:
-        await m.answer("Salom Boss! 👑\nKino qo'shish uchun kinoni menga tashla!", reply_markup=ReplyKeyboardMarkup(keyboard=[
-            [KeyboardButton(text="📊 Statistika"), KeyboardButton(text="🔐 Kanallar")],
-            [KeyboardButton(text="📩 Xabar yuborish")],
-        ], resize_keyboard=True))
+        await m.answer("Salom Boss Nodir! 👑\nKino qo'shish uchun kinoni menga tashla!", reply_markup=admin_panel())
         return
-
-    # ODDIY ODAM BO'LSA - AVVAL OBUNANI TEKSHIRAMIZ
     if not await obuna_tekshir(m.from_user.id):
-        await m.answer(
-            "⚠️ Botdan foydalanish uchun avval kanalga obuna bo'ling!",
-            reply_markup=obuna_tugmalari()
-        )
+        await m.answer("⚠️ Botdan foydalanish uchun avval kanalga obuna bo'ling!", reply_markup=obuna_tugmalari())
         return
-    await m.answer("Salom! 🎬\nKino kodini yoz! Masalan: 1")
+    await m.answer(
+        "🎬 SALOM! KinoKod Botga xush kelibsiz!\n\n"
+        "Bu yerda eng yangi kinolarni kod orqali topasan! 🔥\n\n"
+        "Qanday ishlaydi?\n"
+        "1️⃣ @kinonk_bot dagi postdan kodni olasan\n"
+        "2️⃣ Shu yerga kodni yozasan\n"
+        "3️⃣ Kinoni darhol olasan\n\n"
+        "🔢 Kodni yoz, kino seni kutmoqda! 👇"
+    )
 
-# --- OBUNA BO'LDIM TUGMASI ---
-@dp.callback_query(F.data=="tekshir_obuna")
+@dp.message(Command("admin"))
+async def admin_cmd(m: types.Message):
+    if m.from_user.id != ADMIN_ID: return
+    await m.answer("Admin panelga xush kelibsiz!", reply_markup=admin_panel())
+
+# --- ADMIN TUGMALARI - MANA SHULAR YO'Q EDI ---
+@dp.message(F.text == "📊 Statistika")
+async def stat(m: types.Message):
+    if m.from_user.id != ADMIN_ID: return
+    await m.answer(f"📊 Statistika:\n\n👤 Foydalanuvchilar: {len(USERS)} ta\n🎬 Kinolar: {len(KINOLAR)} ta\n🔐 Kanallar: {len(KANALLAR)} ta")
+
+@dp.message(F.text == "🔐 Kanallar")
+async def kanallar(m: types.Message):
+    if m.from_user.id != ADMIN_ID: return
+    await m.answer("⚙️ Majburiy obuna turini tanlang:", reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="📢 Kanal", callback_data="maj_kanal"),
+         InlineKeyboardButton(text="👥 Guruh", callback_data="maj_guruh")],
+        [InlineKeyboardButton(text="🌐 Havola (URL)", callback_data="maj_url")],
+        [InlineKeyboardButton(text="◀️ Orqaga", callback_data="orqaga_admin")],
+    ]))
+
+@dp.message(F.text == "📩 Xabar yuborish")
+async def xabar_sorash(m: types.Message):
+    if m.from_user.id != ADMIN_ID: return
+    holat[m.from_user.id] = "xabar_kutish"
+    await m.answer("Hamma odamga yuboriladigan xabarni yoz:")
+
+@dp.message(F.text == "⏪ Orqaga")
+async def orqaga(m: types.Message):
+    if m.from_user.id != ADMIN_ID: return
+    await m.answer("Asosiy menyu", reply_markup=admin_panel())
+
+# --- MAJBURIY OBUNA CALLBACK ---
+@dp.callback_query(F.data == "tekshir_obuna")
 async def tekshir_cb(c: types.CallbackQuery):
     if await obuna_tekshir(c.from_user.id):
         await c.message.edit_text("✅ Rahmat! Obuna tasdiqlandi!\n\nEndi kino kodini yoz! Masalan: 1")
     else:
         await c.answer("❌ Hali obuna bo'lmading! Avval kanalga obuna bo'l!", show_alert=True)
 
-# --- KINO QO'SHADIGAN JOY - MANA SHU YER ---
+@dp.callback_query(F.data.startswith("maj_"))
+async def maj_tanlash(c: types.CallbackQuery):
+    await c.answer()
+    holat[c.from_user.id] = "kanal_kutish"
+    await c.message.answer("Kanal username ni yubor: @kinonk_bot kabi")
+
+@dp.callback_query(F.data == "orqaga_admin")
+async def orqaga_cb(c: types.CallbackQuery):
+    await c.message.answer("Admin panel", reply_markup=admin_panel())
+
+# --- KINO QO'SHISH ---
 @dp.message(lambda m: m.video or m.document)
 async def kino_qabul(m: types.Message):
     if m.from_user.id != ADMIN_ID:
@@ -95,18 +142,39 @@ async def kino_qabul(m: types.Message):
     kutilayotgan_kino[m.from_user.id] = file_id
     await m.answer("Kino qabul qilindi! ✅\nEndi bu kinoga kod yoz! Masalan: 101")
 
+# --- HAMMA XABAR ---
 @dp.message()
 async def hamma(m: types.Message):
     if not m.text: return
-    uid=m.from_user.id; text=m.text.strip()
+    uid = m.from_user.id; text = m.text.strip()
 
-    # ADMIN KOD YOZAYOTGAN BO'LSA
-    if uid==ADMIN_ID and uid in kutilayotgan_kino:
-        KINOLAR[text]=kutilayotgan_kino[uid]; save(); del kutilayotgan_kino[uid]
-        await m.answer(f"Tayyor! 🔥\nKod: {text}\nOdamlar {text} deb yozsa, shu kinoni oladi!")
+    # 1. Xabar yuborish holati
+    if holat.get(uid) == "xabar_kutish":
+        count = 0
+        for u in USERS:
+            try:
+                await bot.send_message(u, f"📩 Admin xabari:\n\n{text}"); count += 1
+            except: pass
+        holat.pop(uid)
+        await m.answer(f"Tayyor! {count} ta odamga yuborildi ✅")
         return
 
-    # ODDIY ODAM KINO SO'RASA - YANA OBUNANI TEKSHIRAMIZ
+    # 2. Kanal qo'shish holati
+    if holat.get(uid) == "kanal_kutish":
+        KANALLAR.append(text); save(); holat.pop(uid)
+        await m.answer(f"Majburiy obuna qo'shildi: {text} ✅")
+        return
+
+    # 3. Admin kod yozayotgan bo'lsa
+    if uid == ADMIN_ID and uid in kutilayotgan_kino:
+        if text in KINOLAR:
+            await m.answer("Bu kod band! Boshqa kod yoz!")
+            return
+        KINOLAR[text] = kutilayotgan_kino[uid]; save(); del kutilayotgan_kino[uid]
+        await m.answer(f"Tayyor! 🔥 Kod: {text}\nOdamlar {text} deb yozsa, shu kinoni oladi!")
+        return
+
+    # 4. Oddiy odam kino so'rasa
     if uid != ADMIN_ID:
         if not await obuna_tekshir(uid):
             await m.answer("⚠️ Avval kanalga obuna bo'l!", reply_markup=obuna_tugmalari())
@@ -117,4 +185,4 @@ async def hamma(m: types.Message):
             await m.answer("Bunday kodli kino yo'q! 😢")
 
 async def main(): await dp.start_polling(bot)
-if __name__=="__main__": asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())
