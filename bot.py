@@ -56,7 +56,7 @@ def obuna_tugmalari():
 
 def admin_panel():
     return ReplyKeyboardMarkup(keyboard=[
-        [KeyboardButton(text="📊 Statistika"), KeyboardButton(text="🔐 Kanallar")],
+        [KeyboardButton(text="📊 Statistika"), KeyboardButton(text=" Kanallar")],
         [KeyboardButton(text="📩 Xabar yuborish")],
         [KeyboardButton(text="⏪ Orqaga")],
     ], resize_keyboard=True)
@@ -92,7 +92,21 @@ async def admin_cmd(m: types.Message):
 async def stat(m: types.Message):
     if m.from_user.id != ADMIN_ID: return
     await m.answer(f"📊 Statistika:\n\n👤 Foydalanuvchilar: {len(USERS)} ta\n🎬 Kinolar: {len(KINOLAR)} ta\n🔐 Kanallar: {len(KANALLAR)} ta")
-
+@dp.message(F.text.contains("Kanallar"))
+async def kanallar(m: types.Message):
+    if m.from_user.id != ADMIN_ID: return
+    if not KANALLAR:
+        await m.answer("Hozir majburiy obuna yo'q.")
+        return
+    btns = []
+    for i, kanal in enumerate(KANALLAR):
+        btns.append([
+            InlineKeyboardButton(text=f"📢 {kanal}", url=f"https://t.me/{kanal.replace('@','')}"),
+            InlineKeyboardButton(text="❌ O'chirish", callback_data=f"del_kanal_{i}")
+        ])
+    btns.append([InlineKeyboardButton(text="➕ Yangi kanal qo'shish", callback_data="maj_kanal")])
+    await m.answer("🔐 Kanallar ro'yxati:", reply_markup=InlineKeyboardMarkup(inline_keyboard=btns))
+    
 @dp.callback_query(F.data.startswith("del_kanal_"))
 async def del_bitta(c: types.CallbackQuery):
     idx = int(c.data.replace("del_kanal_", ""))
