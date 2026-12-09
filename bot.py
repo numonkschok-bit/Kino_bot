@@ -63,24 +63,29 @@ def admin_panel():
 
 # --- START ---
 @dp.message(Command("start"))
-async def start(m: types.Message):
+async def start(m: types.Message, state: FSMContext):
+    await state.clear()  # 2-marta bossada ham ishlashi uchun - eng muhim qator
+
     if str(m.from_user.id) not in USERS:
-        USERS.append(str(m.from_user.id)); save()
+        USERS.append(str(m.from_user.id))
+        save()
+
     if m.from_user.id == ADMIN_ID:
-        await m.answer("Salom Boss Nodir! 👑\nKino qo'shish uchun kinoni menga tashla!", reply_markup=admin_panel())
+        await m.answer("Salom Boss Nodir! 👑", reply_markup=admin_panel())
         return
+
+    # Obuna tekshiruv
     if not await obuna_tekshir(m.from_user.id):
-        await m.answer("⚠️ Botdan foydalanish uchun avval kanalga obuna bo'ling!", reply_markup=obuna_tugmalari())
+        await m.answer("⚠️ Botdan foydalanish uchun avval kanallarga obuna bo'ling!", reply_markup=obuna_tugmalari())
         return
+
+    # Hamisha Asosiy menyu chiqadi - 1-marta ham, 2-marta ham, 10-marta ham
     await m.answer(
         "🎬 SALOM! KinoKod Botga xush kelibsiz!\n\n"
-        "Bu yerda eng yangi kinolarni kod orqali topasan! 🔥\n\n"
-        "Qanday ishlaydi?\n"
-        "1️⃣ @kinonk_kod dagi postdan kodni olasan\n"
-        "2️⃣ Shu yerga kodni yozasan\n"
-        "3️⃣ Kinoni darhol olasan\n\n"
-        "🔢 Kodni yoz, kino seni kutmoqda! 👇"
-    )
+        "🎞 Kino kodini yozing va kinoni oling!\n"
+        "🔍 Qidirish uchun kodni yuboring.",
+        reply_markup=asosiy_menyu()
+                              )
 
 @dp.message(Command("admin"))
 async def admin_cmd(m: types.Message):
