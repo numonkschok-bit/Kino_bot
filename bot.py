@@ -100,7 +100,7 @@ async def stat(m: types.Message):
 @dp.message(F.text.contains("Kanallar"))
 async def kanallar(m: types.Message):
     if m.from_user.id != ADMIN_ID: return
-        if not KANALLAR:
+    if not KANALLAR:
         await m.answer(
             "Hozir majburiy obuna yo'q.\nQo'shish uchun tugmani bos:",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[
