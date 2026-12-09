@@ -76,7 +76,7 @@ async def start(m: types.Message):
         "🎬 SALOM! KinoKod Botga xush kelibsiz!\n\n"
         "Bu yerda eng yangi kinolarni kod orqali topasan! 🔥\n\n"
         "Qanday ishlaydi?\n"
-        "1️⃣ @kinonk_bot dagi postdan kodni olasan\n"
+        "1️⃣ @kinonk_kod dagi postdan kodni olasan\n"
         "2️⃣ Shu yerga kodni yozasan\n"
         "3️⃣ Kinoni darhol olasan\n\n"
         "🔢 Kodni yoz, kino seni kutmoqda! 👇"
@@ -93,16 +93,22 @@ async def stat(m: types.Message):
     if m.from_user.id != ADMIN_ID: return
     await m.answer(f"📊 Statistika:\n\n👤 Foydalanuvchilar: {len(USERS)} ta\n🎬 Kinolar: {len(KINOLAR)} ta\n🔐 Kanallar: {len(KANALLAR)} ta")
 
-@dp.message(F.text == "🔐 Kanallar")
-async def kanallar(m: types.Message):
-    if m.from_user.id != ADMIN_ID: return
-    await m.answer("⚙️ Majburiy obuna turini tanlang:", reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📢 Kanal", callback_data="maj_kanal"),
-         InlineKeyboardButton(text="👥 Guruh", callback_data="maj_guruh")],
-        [InlineKeyboardButton(text="🌐 Havola (URL)", callback_data="maj_url")],
-        [InlineKeyboardButton(text="◀️ Orqaga", callback_data="orqaga_admin")],
-    ]))
+@dp.callback_query(F.data.startswith("del_kanal_"))
+async def del_bitta(c: types.CallbackQuery):
+    idx = int(c.data.replace("del_kanal_", ""))
+    if idx < len(KANALLAR):
+        ochirilgan = KANALLAR.pop(idx)
+        save()
+        await c.answer(f"{ochirilgan} o'chirildi ✅")
+        await c.message.edit_text(f"✅ {ochirilgan} o'chirildi!\nQolgan kanallar: {len(KANALLAR)} ta")
+    else:
+        await c.answer("Bu kanal topilmadi!")
 
+@dp.callback_query(F.data == "del_hammasi")
+async def del_hammasi(c: types.CallbackQuery):
+    KANALLAR.clear()
+    save()
+    await c.message.edit_text("✅ Hamma majburiy obuna o'chirildi!\nEndi odamlar obunasiz kino oladi.")
 @dp.message(F.text == "📩 Xabar yuborish")
 async def xabar_sorash(m: types.Message):
     if m.from_user.id != ADMIN_ID: return
